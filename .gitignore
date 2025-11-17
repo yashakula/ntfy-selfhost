@@ -1,0 +1,21 @@
+# Environment variables (contains secrets)
+.env
+
+# ntfy cache and data
+ntfy-cache/
+*.db
+*.db-shm
+*.db-wal
+
+# Backup files
+*.bak
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

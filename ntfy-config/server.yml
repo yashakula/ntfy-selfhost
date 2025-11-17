@@ -1,0 +1,38 @@
+# Base configuration for ntfy server
+base-url: "https://ntfy.yashakula.com"  # Update with your domain
+cache-file: "/var/cache/ntfy/cache.db"
+attachment-cache-dir: "/var/cache/ntfy/attachments"
+
+# Listen on port 80 (will be exposed via Docker)
+listen-http: ":80"
+
+# Cache settings
+cache-duration: "720h"
+
+# Attachment settings (optional)
+# attachment-total-size-limit: "5G"
+# attachment-file-size-limit: "15M"
+# attachment-expiry-duration: "3h"
+
+# Behind proxy settings for Cloudflare Tunnel
+behind-proxy: true
+proxy-forwarded-header: "X-Forwarded-For"
+
+# Keepalive settings - CRITICAL for WebSocket/SSE through Cloudflare Tunnel
+keepalive-interval: "45s"
+manager-interval: "30s"
+
+# Rate limiting (adjust as needed)
+visitor-request-limit-burst: 60
+visitor-request-limit-replenish: "5s"
+visitor-subscription-limit: 30
+
+# Web UI settings
+web-root: "/"
+
+# Enable CORS (helps with web client connections)
+enable-metrics: false
+
+# Access Control
+auth-file: "/var/cache/ntfy/user.db"
+auth-default-access: "deny-all"
