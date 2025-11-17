@@ -10,8 +10,7 @@ services:
     volumes:
       - ./ntfy-cache:/var/cache/ntfy
       - ./ntfy-config:/etc/ntfy
-    ports:
-      - "80:80"
+    # No ports exposed - only accessible via Cloudflare Tunnel
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eo '\"healthy\"\\s*:\\s*true' || exit 1"]
