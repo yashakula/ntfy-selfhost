@@ -1,120 +1,111 @@
-# ntfy Self-Hosted Setup
+# ntfy Self-Hosted with Cloudflare Tunnel
 
-Self-hosted [ntfy](https://ntfy.sh) server with Cloudflare Tunnel for secure, external access.
+Self-hosted ntfy notification server accessible via Cloudflare Tunnel.
 
-## Features
+## Prerequisites
 
-- ntfy server for push notifications
-- Cloudflare Tunnel integration for secure domain access
-- Access control with admin and user accounts
-- Docker Compose deployment
+1. A Cloudflare account with Zero Trust enabled
+2. A domain managed by Cloudflare
+3. Coolify installed on your VPS
 
-## Quick Start
+## Setup Instructions
 
-1. Clone the repository:
-```bash
-git clone git@github.com:yashakula/ntfy-selfhost.git
-cd ntfy-selfhost
+### 1. Create Cloudflare Tunnel
+
+1. Go to [Cloudflare Zero Trust](https://one.dash.cloudflare.com/) > Networks > Tunnels
+2. Click "Create a tunnel"
+3. Select "Cloudflared" connector and give it a name (e.g., "ntfy-tunnel")
+4. Copy the tunnel token (keep this for step 3)
+5. Add a public hostname:
+   - **Subdomain**: `ntfy` (or your preference)
+   - **Domain**: Select your domain
+   - **Service**: `http://ntfy:80`
+   - **Additional settings**: Enable "WebSocket"
+6. Save the tunnel
+
+### 2. Deploy in Coolify
+
+1. In Coolify, create a new project or use existing
+2. Add a new resource > "Docker Compose"
+3. Connect your Git repository or paste this repository URL
+4. Configure the deployment:
+   - **Branch**: `main`
+   - **Docker Compose Location**: `docker-compose.yml`
+
+### 3. Set Environment Variables
+
+In Coolify, add this environment variable:
+
+```
+CLOUDFLARED_TUNNEL_TOKEN=your_tunnel_token_here
 ```
 
-2. Run the setup script:
-```bash
-./ntfy-cloudflared-setup.sh
+Replace `your_tunnel_token_here` with the token from Step 1.
+
+### 4. Update Domain Configuration
+
+Before deploying, update `ntfy-config/server.yml` and change:
+
+```yaml
+base-url: "https://ntfy.yashakula.com"
 ```
 
-3. Access your ntfy instance at: **https://ntfy.yashakula.com**
+To your actual domain:
 
-## Configuration
+```yaml
+base-url: "https://ntfy.yourdomain.com"
+```
 
-### Access Control
+Commit this change to your repository.
 
-Two user accounts are configured:
+### 5. Deploy
 
-- **Admin**: `kngpn` - Full access to all topics
-- **User**: `claude-code` - Write-only access to `claude-code` topic
-
-Anonymous access is disabled (`deny-all`).
-
-### Cloudflare Tunnel
-
-The tunnel forwards `https://ntfy.yashakula.com` to `http://ntfy:80` with:
-- WebSocket support enabled (for real-time notifications)
-- Idle connection timeout: 90 seconds
-- Keepalive interval: 45 seconds (configured in ntfy)
+Click "Deploy" in Coolify. Your ntfy server will be accessible at `https://ntfy.yourdomain.com`
 
 ## Usage
 
-### Send Notification
+### Send a Notification
 
 ```bash
-# As admin (can publish to any topic)
-curl -u kngpn:PASSWORD \
-  https://ntfy.yashakula.com/topic-name \
-  -d "Your message"
-
-# With custom title and priority
-curl -u kngpn:PASSWORD \
-  https://ntfy.yashakula.com/topic-name \
-  -H "Title: Alert" \
-  -H "Priority: high" \
-  -d "Important message"
+curl -d "Hello World" https://ntfy.yourdomain.com/mytopic
 ```
 
-### Subscribe to Notifications
+### Subscribe
 
-**Web UI**: https://ntfy.yashakula.com
+- **Web**: Visit `https://ntfy.yourdomain.com`
+- **Mobile**: Download ntfy app ([iOS](https://apps.apple.com/us/app/ntfy/id1625396347) / [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy))
+- **CLI**: `curl -N https://ntfy.yourdomain.com/mytopic/sse`
 
-**Mobile App**: Download from [App Store](https://apps.apple.com/us/app/ntfy/id1625396347) or [Play Store](https://play.google.com/store/apps/details?id=io.heckel.ntfy)
+## Optional: Add Authentication
 
-**CLI (streaming)**:
-```bash
-curl -u kngpn:PASSWORD -N https://ntfy.yashakula.com/topic-name/sse
-```
-
-## Docker Commands
+To add user authentication, exec into the ntfy container in Coolify:
 
 ```bash
-# Start services
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Restart services
-docker-compose restart
-
-# Stop services
-docker-compose down
-```
-
-## User Management
-
-```bash
-# Add new user
-docker exec ntfy ntfy user add USERNAME
+# Add a user
+ntfy user add myusername
 
 # Add admin user
-docker exec ntfy ntfy user add --role=admin USERNAME
+ntfy user add --role=admin adminuser
 
 # Grant topic access
-docker exec ntfy ntfy access USERNAME TOPIC PERMISSION
-
-# List all access rules
-docker exec ntfy ntfy access
+ntfy access myusername mytopic write
 ```
 
-## Files
+Then update `ntfy-config/server.yml` to require auth:
 
-- `docker-compose.yml` - Service definitions
-- `ntfy-config/server.yml` - ntfy server configuration
-- `ntfy-cloudflared-setup.sh` - Initial setup script
-- `.env` - Environment variables (not in git, contains secrets)
+```yaml
+auth-default-access: "deny-all"
+```
+
+## Troubleshooting
+
+- **Check logs in Coolify** for both ntfy and cloudflared containers
+- **Verify tunnel is active** in Cloudflare Zero Trust dashboard
+- **Check WebSocket is enabled** in Cloudflare Tunnel public hostname settings
+- **Ensure base-url matches your domain** in `ntfy-config/server.yml`
 
 ## Documentation
 
 - [ntfy Documentation](https://docs.ntfy.sh)
 - [Cloudflare Tunnel Docs](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/)
-
----
-
-Generated with [Claude Code](https://claude.com/claude-code)
+- [Coolify Documentation](https://coolify.io/docs)
